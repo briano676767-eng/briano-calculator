@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ماشین‌حساب بریانو</title>
+<style>
+  :root{
+    --bg-0:#05070c;
+    --bg-1:#0a0f1a;
+    --panel:#0d1420;
+    --panel-2:#111a2b;
+    --line: rgba(79,216,255,0.14);
+    --blue:#2f8fff;
+    --cyan:#4fd8ff;
+    --ink:#eaf2ff;
+    --ink-dim:#5f7290;
+    --danger:#ff5470;
+    --key:#0f1726;
+    --key-hi:#16233a;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; }
+  html,body{ height:100%; margin:0; }
+  body{
+    min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    background:
+      radial-gradient(circle at 20% -10%, rgba(47,143,255,0.16), transparent 45%),
+      radial-gradient(circle at 100% 110%, rgba(79,216,255,0.10), transparent 40%),
+      linear-gradient(180deg, var(--bg-0), #030408 70%);
+    font-family: "Vazirmatn", "IRANSans", Tahoma, "Segoe UI", Arial, sans-serif;
+    color: var(--ink);
+    padding: 16px;
+  }
+
+  .phone{
+    width:100%; max-width:400px;
+    background: linear-gradient(180deg, var(--panel), #08101c);
+    border-radius:28px;
+    border:1px solid var(--line);
+    box-shadow: 0 30px 70px -30px rgba(0,0,0,0.9), 0 0 60px -20px rgba(47,143,255,0.18), inset 0 0 0 1px rgba(255,255,255,0.02);
+    overflow:hidden;
+    position:relative;
+  }
+  .phone::before{
+    content:"";
+    position:absolute; inset:0;
+    background: repeating-linear-gradient(115deg, rgba(79,216,255,0.02) 0px, rgba(79,216,255,0.02) 1px, transparent 1px, transparent 22px);
+    pointer-events:none;
+  }
+
+  .brand-row{
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 18px 8px;
+    position:relative; z-index:1;
+  }
+  .brand{
+    display:flex; align-items:center; gap:8px;
+    font-weight:800; font-size:15px; letter-spacing:.2px;
+  }
+  .brand .dot{
+    width:8px;height:8px;border-radius:50%;
+    background: var(--cyan);
+    box-shadow: 0 0 10px 2px var(--cyan);
+  }
+  .brand small{
+    font-size:10px; font-weight:600; color: var(--ink-dim);
+    border:1px solid var(--line); border-radius:999px; padding:2px 8px; margin-inline-start:4px;
+  }
+  .icon-btn{
+    width:32px;height:32px; border-radius:10px;
+    border:1px solid var(--line); background: var(--panel-2);
+    color: var(--ink-dim); display:flex; align-items:center; justify-content:center;
+    font-size:14px; cursor:pointer;
+  }
+  .icon-btn:active{ transform: scale(0.92); }
+
+  .tabs{
+    display:grid; grid-template-columns: repeat(4,1fr);
+    gap:6px; padding: 6px 14px 12px; position:relative; z-index:1;
+  }
+  .tab{
+    background:transparent; border:none; color: var(--ink-dim);
+    font-family:inherit; font-size:12.5px; font-weight:700;
+    padding:9px 0; border-radius:12px; cursor:pointer;
+    transition: color .15s ease, background .15s ease;
+  }
+  .tab.active{
+    color:#00131f;
+    background: linear-gradient(180deg, var(--cyan), var(--blue));
+    box-shadow: 0 6px 16px -6px rgba(47,143,255,0.6);
+  }
+
+  .pane{ display:none; padding: 4px 16px 18px; position:relative; z-index:1; }
+  .pane.active{ display:block; }
+
+  .display{
+    background: #060a12;
+    border-radius:18px;
+    padding: 16px 16px 12px;
+    margin-bottom:14px;
+    border:1px solid var(--line);
+    box-shadow: inset 0 3px 14px rgba(0,0,0,0.7);
+    min-height: 104px;
+    display:flex; flex-direction:column; justify-content:flex-end; gap:4px;
+    direction:ltr; text-align:left;
+  }
+  .display .prevline{
+    color: var(--ink-dim); font-size:12.5px; min-height:14px;
+    overflow-x:auto; white-space:nowrap;
+  }
+  .display .expr{
+    color: var(--ink); font-size:26px; font-weight:600;
+    overflow-x:auto; white-space:nowrap; font-family:'Courier New', monospace;
+    min-height:30px;
+  }
+  .display .preview{
+    color: var(--cyan); font-size:15px; font-weight:600;
+    overflow-x:auto; white-space:nowrap; min-height:18px; opacity:.85;
+  }
+
+  .funcrow{
+    display:flex; gap:8px; overflow-x:auto; padding-bottom:10px; margin-bottom:2px;
+  }
+  .funcrow::-webkit-scrollbar{ display:none; }
+  .fkey{
+    flex:0 0 auto; background: var(--panel-2); border:1px solid var(--line);
+    color: var(--cyan); font-family:inherit; font-size:13px; font-weight:700;
+    padding:9px 13px; border-radius:12px; cursor:pointer; white-space:nowrap;
+  }
+  .fkey.on{ background: linear-gradient(180deg, var(--cyan), var(--blue)); color:#00131f; }
+  .fkey:active{ transform: scale(0.94); }
+
+  .grid{ display:grid; grid-template-columns: repeat(4,1fr); gap:9px; }
+  button.key{
+    border:none; border-radius:14px; padding:16px 0; font-size:18px; font-weight:700;
+    cursor:pointer; font-family:inherit; color: var(--ink);
+    background: linear-gradient(180deg, var(--key-hi), var(--key));
+    box-shadow: 0 1px 0 rgba(255,255,255,0.04) inset, 0 8px 16px -10px rgba(0,0,0,0.8);
+    transition: transform .06s ease, filter .12s ease;
+  }
+  button.key:active{ transform: scale(0.93); filter:brightness(1.15); }
+  .key.op{ color: var(--cyan); background: linear-gradient(180deg,#122036,#0c1524); }
+  .key.func2{ color: var(--ink-dim); background: transparent; border:1px solid var(--line); }
+  .key.clear{ color: var(--danger); background: transparent; border:1px solid rgba(255,84,112,0.35); }
+  .key.equals{
+    background: linear-gradient(180deg, var(--cyan), var(--blue));
+    color:#00131f; box-shadow: 0 10px 20px -8px rgba(47,143,255,0.7);
+  }
+
+  /* Converter */
+  .conv-cats{ display:flex; gap:8px; margin-bottom:14px; overflow-x:auto; }
+  .conv-cats::-webkit-scrollbar{ display:none; }
+  .cat{
+    flex:0 0 auto; padding:8px 14px; border-radius:999px; font-size:12.5px; font-weight:700;
+    border:1px solid var(--line); background: var(--panel-2); color:var(--ink-dim); cursor:pointer; font-family:inherit;
+  }
+  .cat.active{ background: linear-gradient(180deg, var(--cyan), var(--blue)); color:#00131f; }
+  .conv-box{
+    background:#060a12; border:1px solid var(--line); border-radius:16px; padding:14px; margin-bottom:10px;
+  }
+  .conv-row{ display:flex; align-items:center; gap:10px; }
+  .conv-row input{
+    flex:1; background:transparent; border:none; color:var(--ink); font-size:22px; font-weight:700;
+    font-family:'Courier New', monospace; direction:ltr; text-align:left; outline:none; min-width:0;
+  }
+  .conv-row select{
+    background: var(--panel-2); color:var(--cyan); border:1px solid var(--line); border-radius:10px;
+    padding:8px 10px; font-family:inherit; font-size:12.5px; font-weight:700;
+  }
+  .conv-swap{
+    display:flex; justify-content:center; margin: 4px 0;
+  }
+  .conv-swap button{
+    background: var(--panel-2); border:1px solid var(--line); color:var(--cyan);
+    width:36px;height:36px;border-radius:50%; cursor:pointer; font-size:16px;
+  }
+
+  /* History */
+  .hist-header{ display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .hist-header span{ font-size:13px; color: var(--ink-dim); font-weight:700; }
+  .hist-clear{
+    background:transparent; border:1px solid rgba(255,84,112,0.35); color:var(--danger);
+    font-size:11.5px; padding:5px 10px; border-radius:999px; cursor:pointer; font-family:inherit;
+  }
+  .hist-list{ display:flex; flex-direction:column; gap:8px; max-height:360px; overflow-y:auto; }
+  .hist-item{
+    background: var(--panel-2); border:1px solid var(--line); border-radius:14px; padding:10px 14px;
+    cursor:pointer; direction:ltr; text-align:left;
+  }
+  .hist-item .h-expr{ color: var(--ink-dim); font-size:12.5px; font-family:'Courier New', monospace; }
+  .hist-item .h-res{ color: var(--cyan); font-size:19px; font-weight:700; font-family:'Courier New', monospace; }
+  .hist-empty{ text-align:center; color: var(--ink-dim); font-size:13px; padding: 30px 0; }
+
+  .footer-note{
+    text-align:center; font-size:10px; color:#3d4a63; letter-spacing:.3px;
+    padding: 2px 16px 16px;
+  }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="brand-row">
+    <div class="brand"><span class="dot"></span>بریانو <small>CALC</small></div>
+    <button class="icon-btn" id="digitToggle" title="۱۲۳ / 123">۱۲۳</button>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="basic">ساده</button>
+    <button class="tab" data-tab="sci">پیشرفته</button>
+    <button class="tab" data-tab="conv">تبدیل واحد</button>
+    <button class="tab" data-tab="hist">تاریخچه</button>
+  </div>
+
+  <!-- BASIC -->
+  <div class="pane active" id="pane-basic">
+    <div class="display">
+      <div class="prevline" id="basic-prev">&nbsp;</div>
+      <div class="expr" id="basic-expr">0</div>
+      <div class="preview" id="basic-preview">&nbsp;</div>
+    </div>
+    <div class="grid" data-state="basic">
+      <button class="key clear" data-key="AC">AC</button>
+      <button class="key func2" data-key="paren">()</button>
+      <button class="key func2" data-key="%">%</button>
+      <button class="key op" data-key="÷">÷</button>
+
+      <button class="key" data-key="7">7</button>
+      <button class="key" data-key="8">8</button>
+      <button class="key" data-key="9">9</button>
+      <button class="key op" data-key="×">×</button>
+
+      <button class="key" data-key="4">4</button>
+      <button class="key" data-key="5">5</button>
+      <button class="key" data-key="6">6</button>
+      <button class="key op" data-key="−">−</button>
+
+      <button class="key" data-key="1">1</button>
+      <button class="key" data-key="2">2</button>
+      <button class="key" data-key="3">3</button>
+      <button class="key op" data-key="+">+</button>
+
+      <button class="key func2" data-key="back">⌫</button>
+      <button class="key" data-key="0">0</button>
+      <button class="key" data-key=".">٫</button>
+      <button class="key equals" data-key="=">=</button>
+    </div>
+  </div>
+
+  <!-- SCIENTIFIC -->
+  <div class="pane" id="pane-sci">
+    <div class="display">
+      <div class="prevline" id="sci-prev">&nbsp;</div>
+      <div class="expr" id="sci-expr">0</div>
+      <div class="preview" id="sci-preview">&nbsp;</div>
+    </div>
+    <div class="funcrow">
+      <button class="fkey on" id="degToggle" data-key="degtoggle">DEG</button>
+      <button class="fkey" data-key="sin(">sin</button>
+      <button class="fkey" data-key="cos(">cos</button>
+      <button class="fkey" data-key="tan(">tan</button>
+      <button class="fkey" data-key="log(">log</button>
+      <button class="fkey" data-key="ln(">ln</button>
+      <button class="fkey" data-key="√(">√</button>
+      <button class="fkey" data-key="^2">x²</button>
+      <button class="fkey" data-key="^">x^y</button>
+      <button class="fkey" data-key="π">π</button>
+      <button class="fkey" data-key="e">e</button>
+      <button class="fkey" data-key="inv">1/x</button>
+    </div>
+    <div class="grid" data-state="sci">
+      <button class="key clear" data-key="AC">AC</button>
+      <button class="key func2" data-key="paren">()</button>
+      <button class="key func2" data-key="%">%</button>
+      <button class="key op" data-key="÷">÷</button>
+
+      <button class="key" data-key="7">7</button>
+      <button class="key" data-key="8">8</button>
+      <button class="key" data-key="9">9</button>
+      <button class="key op" data-key="×">×</button>
+
+      <button class="key" data-key="4">4</button>
+      <button class="key" data-key="5">5</button>
+      <button class="key" data-key="6">6</button>
+      <button class="key op" data-key="−">−</button>
+
+      <button class="key" data-key="1">1</button>
+      <button class="key" data-key="2">2</button>
+      <button class="key" data-key="3">3</button>
+      <button class="key op" data-key="+">+</button>
+
+      <button class="key func2" data-key="back">⌫</button>
+      <button class="key" data-key="0">0</button>
+      <button class="key" data-key=".">٫</button>
+      <button class="key equals" data-key="=">=</button>
+    </div>
+  </div>
+
+  <!-- CONVERTER -->
+  <div class="pane" id="pane-conv">
+    <div class="conv-cats" id="convCats"></div>
+    <div class="conv-box">
+      <div class="conv-row">
+        <input type="text" id="convFromVal" inputmode="decimal" value="1">
+        <select id="convFromUnit"></select>
+      </div>
+    </div>
+    <div class="conv-swap"><button id="convSwap">⇅</button></div>
+    <div class="conv-box">
+      <div class="conv-row">
+        <input type="text" id="convToVal" inputmode="decimal" readonly>
+        <select id="convToUnit"></select>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="pane" id="pane-hist">
+    <div class="hist-header">
+      <span id="histCount">۰ محاسبه</span>
+      <button class="hist-clear" id="histClear">پاک کردن</button>
+    </div>
+    <div class="hist-list" id="histList"></div>
+  </div>
+
+  <div class="footer-note">۱۰۰٪ آفلاین — بدون نیاز به اینترنت</div>
+</div>
+
+<script>
+(function(){
+  const faDigits = '۰۱۲۳۴۵۶۷۸۹';
+  let usePersian = true;
+  let degMode = true;
+
+  function toFa(s){ return usePersian ? String(s).replace(/[0-9]/g, d=>faDigits[d]) : String(s); }
+
+  // ---------- Expression engine ----------
+  const FUNCS = ['asin','acos','atan','sin','cos','tan','log','ln','√','abs'];
+
+  function tokenize(str){
+    const s = str.replace(/×/g,'*').replace(/÷/g,'/').replace(/−/g,'-').replace(/,/g,'');
+    const toks = [];
+    let i = 0;
+    while(i < s.length){
+      const c = s[i];
+      if(c === ' '){ i++; continue; }
+      if(/[0-9.]/.test(c)){
+        let j = i;
+        while(j < s.length && /[0-9.]/.test(s[j])) j++;
+        toks.push({t:'num', v: parseFloat(s.slice(i,j))});
+        i = j; continue;
+      }
+      let matched = false;
+      for(const fn of FUNCS){
+        if(s.startsWith(fn, i)){ toks.push({t:'func', v: fn}); i += fn.length; matched = true; break; }
+      }
+      if(matched) continue;
+      if(c === 'π'){ toks.push({t:'num', v: Math.PI}); i++; continue; }
+      if(c === 'e'){ toks.push({t:'num', v: Math.E}); i++; continue; }
+      if('+-*/^()%'.includes(c)){ toks.push({t:'op', v:c}); i++; continue; }
+      i++; // skip unknown char safely
+    }
+    return toks;
+  }
+
+  function parse(tokens){
+    let pos = 0;
+    function peek(){ return tokens[pos]; }
+    function next(){ return tokens[pos++]; }
+
+    function parseExpr(){
+      let v = parseTerm();
+      while(peek() && peek().t==='op' && (peek().v==='+' || peek().v==='-')){
+        const op = next().v;
+        const r = parseTerm();
+        v = op==='+' ? v+r : v-r;
+      }
+      return v;
+    }
+    function parseTerm(){
+      let v = parsePow();
+      while(peek() && peek().t==='op' && (peek().v==='*' || peek().v==='/')){
+        const op = next().v;
+        const r = parsePow();
+        v = op==='*' ? v*r : v/r;
+      }
+      return v;
+    }
+    function parsePow(){
+      let v = parseUnary();
+      if(peek() && peek().t==='op' && peek().v==='^'){
+        next();
+        const r = parsePow();
+        v = Math.pow(v, r);
+      }
+      return v;
+    }
+    function parseUnary(){
+      if(peek() && peek().t==='op' && peek().v==='-'){
+        next();
+        return -parseUnary();
+      }
+      return parsePostfix();
+    }
+    function parsePostfix(){
+      let v = parsePrimary();
+      while(peek() && peek().t==='op' && peek().v==='%'){
+        next();
+        v = v/100;
+      }
+      return v;
+    }
+    function applyDeg(fn, x){
+      const rad = degMode ? x*Math.PI/180 : x;
+      return fn(rad);
+    }
+    function applyInvDeg(fn, x){
+      const r = fn(x);
+      return degMode ? r*180/Math.PI : r;
+    }
+    function parsePrimary(){
+      const tk = peek();
+      if(!tk) return 0;
+      if(tk.t === 'num'){ next(); return tk.v; }
+      if(tk.t === 'func'){
+        next();
+        let arg;
+        if(peek() && peek().t==='op' && peek().v==='('){ next(); arg = parseExpr(); if(peek() && peek().v===')') next(); }
+        else arg = parseUnary();
+        switch(tk.v){
+          case 'sin': return applyDeg(Math.sin, arg);
+          case 'cos': return applyDeg(Math.cos, arg);
+          case 'tan': return applyDeg(Math.tan, arg);
+          case 'asin': return applyInvDeg(Math.asin, arg);
+          case 'acos': return applyInvDeg(Math.acos, arg);
+          case 'atan': return applyInvDeg(Math.atan, arg);
+          case 'log': return Math.log10(arg);
+          case 'ln': return Math.log(arg);
+          case '√': return Math.sqrt(arg);
+          case 'abs': return Math.abs(arg);
+        }
+      }
+      if(tk.t === 'op' && tk.v === '('){
+        next();
+        const v = parseExpr();
+        if(peek() && peek().v===')') next();
+        return v;
+      }
+      // unknown token, skip
+      next();
+      return 0;
+    }
+    if(tokens.length===0) return 0;
+    return parseExpr();
+  }
+
+  function safeEval(str){
+    try{
+      const toks = tokenize(str);
+      if(toks.length===0) return null;
+      const r = parse(toks);
+      if(isNaN(r) || !isFinite(r)) return null;
+      return Math.round((r + Number.EPSILON) * 1e10) / 1e10;
+    }catch(e){ return null; }
+  }
+
+  function fmt(n){
+    if(n === null || n === undefined) return '';
+    let s = n.toString();
+    if(s.length > 14) s = n.toPrecision(10).replace(/\.?0+$/,'');
+    let [ip, dp] = s.split('.');
+    const neg = ip.startsWith('-');
+    if(neg) ip = ip.slice(1);
+    ip = ip.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (neg?'-':'') + ip + (dp!==undefined ? '.'+dp : '');
+  }
+
+  // ---------- State per tab ----------
+  const states = {
+    basic: { expr: '0' },
+    sci:   { expr: '0' },
+  };
+
+  function els(prefix){
+    return {
+      prev: document.getElementById(prefix+'-prev'),
+      expr: document.getElementById(prefix+'-expr'),
+      preview: document.getElementById(prefix+'-preview'),
+    };
+  }
+  const uiEls = { basic: els('basic'), sci: els('sci') };
+
+  function render(tab){
+    const st = states[tab];
+    const ui = uiEls[tab];
+    ui.expr.textContent = toFa(st.expr);
+    const val = st.expr === '0' ? null : safeEval(st.expr);
+    ui.preview.textContent = (val !== null && st.expr.trim() !== '' && !/[+\-−×÷^%.(]$/.test(st.expr) ) ? '= ' + toFa(fmt(val)) : '\u00A0';
+  }
+
+  function needsImplicitMultiply(lastChar, tok){
+    if(!lastChar) return false;
+    const lastIsValue = /[0-9)%]/.test(lastChar);
+    const tokOpensValue = tok === '(' || tok === 'π' || tok === 'e' || /^[a-zA-Z√]/.test(tok);
+    return lastIsValue && tokOpensValue;
+  }
+
+  function pushToken(tab, tok){
+    const st = states[tab];
+    if(st.expr === '0' && !['+','-','×','÷','^','%','.'].includes(tok)){
+      st.expr = tok;
+    } else {
+      const lastChar = st.expr.slice(-1);
+      if(needsImplicitMultiply(lastChar, tok)) st.expr += '×';
+      st.expr += tok;
+    }
+    render(tab);
+  }
+
+  function handleKey(tab, key){
+    const st = states[tab];
+    if(key === 'AC'){ st.expr = '0'; render(tab); return; }
+    if(key === 'back'){
+      st.expr = st.expr.length>1 ? st.expr.slice(0,-1) : '0';
+      render(tab); return;
+    }
+    if(key === '='){
+      const val = safeEval(st.expr);
+      if(val === null){ st.expr = 'خطا'; render(tab); setTimeout(()=>{st.expr='0'; render(tab);}, 900); return; }
+      addHistory(st.expr, val);
+      st.expr = fmt(val).replace(/,/g,'');
+      render(tab); return;
+    }
+    if(key === 'paren'){
+      const open = (st.expr.match(/\(/g)||[]).length;
+      const close = (st.expr.match(/\)/g)||[]).length;
+      const last = st.expr.slice(-1);
+      if(open>close && !['+','-','×','÷','^','(',''].includes(last)) pushToken(tab, ')');
+      else pushToken(tab, '(');
+      return;
+    }
+    if(key === 'inv'){
+      const val = safeEval(st.expr);
+      if(val !== null && val !== 0){ st.expr = '1/(' + fmt(val).replace(/,/g,'') + ')'; render(tab); }
+      return;
+    }
+    if(key === 'degtoggle'){
+      degMode = !degMode;
+      document.getElementById('degToggle').textContent = degMode ? 'DEG' : 'RAD';
+      render(tab);
+      return;
+    }
+    pushToken(tab, key);
+  }
+
+  document.querySelectorAll('.grid .key, .funcrow .fkey').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const tab = btn.closest('.grid') ? btn.closest('.g
